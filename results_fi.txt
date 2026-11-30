@@ -1,0 +1,7 @@
+Radiology test months (May–Jul 2026): 142,716 services, 10,784 PA, LABEL_V6_PAX answer key, cut-off chosen for 85% recall.
+
+Model	Scoring	Cut-off	TP	FP	FN	TN	Precision	Recall
+Radiology V6, no filing order	Highest line	0.9056	9,166	3,923	1,618	128,009	70.0%	85.0%
+Radiology V6 + filing order as feature	Highest line	0.9221	9,166	2,805	1,618	129,127	76.6%	85.0%
+Radiology V6, no filing order	Primary line	0.9042	9,166	2,321	1,618	129,611	79.8%	85.0%
+Radiology V6 + filing order as feature	Primary line	0.9213	9,166	2,247	1,618	129,685	80.3%	85.0%
