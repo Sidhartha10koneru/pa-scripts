@@ -126,7 +126,7 @@ def main():
             if c in names]
     print("evidence columns:", want)
     D = rad_lines(dt, want, a.cpt_from, a.cpt_to)
-    D["row"] = D.index
+    D["row"] = np.arange(len(D))
     D["k_csn"] = key(D.CSN)
     D = D[D.k_csn.isin(set(S.k_csn))].copy()
     lab = key(D.LABEL_V6_PAX).str.upper()
@@ -148,13 +148,21 @@ def main():
                                          vla=("vla", "max"), pax=("pax", "max"), has_secondary=("sec", "max")).reset_index()
     E["any_code"] = (E.carc + E.rarc + E.acuity).str.len() > 0
     S = S.merge(E, on=["k_csn", "k_cpt"], how="left")
+    # scoring-line features: SRC_ROW is the row number in the FULL test-year file, so take() from the unfiltered file
     rows = pd.to_numeric(S.SRC_ROW, errors="coerce")
-    F = D.set_index("row")
-    ok = rows.isin(F.index)
-    for c in ["PAYOR", "PLAN"] + [f for f in FEATS if f in F]:
-        S[c] = pd.Series(F[c].reindex(rows[ok].astype(int)).values, index=S.index[ok]).reindex(S.index)
+    if "SRC_YEAR" in S:
+        rows = rows.where(pd.to_numeric(S.SRC_YEAR, errors="coerce") == a.test_year)
+    ok = rows.notna()
+    fc = ["CSN", "PAYOR", "PLAN"] + [f for f in FEATS if f in names]
+    F = dt.to_table(columns=fc).take(rows[ok].astype(int).values).to_pandas()
+    F.index = S.index[ok]
+    match = (key(F.CSN).values == S.k_csn[ok].values).mean()
+    for c in fc[1:]:
+        S[c] = F[c].reindex(S.index)
     S["plan"] = clean_uniques(S.PAYOR) + " | " + clean_uniques(S.PLAN)
-    print(f"scoring line found for {ok.mean():.1%} of services")
+    print(f"scoring line found for {ok.mean():.1%} of services | CSN match {match:.1%}")
+    if match < 0.99:
+        raise SystemExit("SRC_ROW does not line up with the test-year file")
     del D, F
 
     # ---- training PA rate per plan + CPT (primary radiology lines, service level)
@@ -195,7 +203,8 @@ def main():
         out[f"{g}_evidence"] = ev.round(3)
         cd = []
         for c in ["carc", "rarc", "acuity", "relabel", "relabel_v7"]:
-            vc = G[c].fillna("").replace("", np.nan).dropna().value_counts().head(6)
+            vc = G[c].fillna("").astype(str)
+            vc = vc[vc.str.strip(" ;,") != ""].value_counts().head(6)
             cd += [{"field": c, "value": k, "services": int(v)} for k, v in vc.items()]
         out[f"{g}_codes"] = pd.DataFrame(cd)
         out[f"{g}_features"] = pd.concat([share_table(G, Rf, f, 5) for f in FEATS if f in S])
@@ -220,7 +229,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-nohup python -u rad_edges.py --run exp_rad_v6_pax_api_s42 --out edges_api > run_edges_api.log 2>&1 &
-tail -f run_edges_api.log
