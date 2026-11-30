@@ -47,3 +47,9 @@ for L in $LABELS; do
   grep -E "CPT range|TRAIN |UPDATE |TEST |trees|AP_svc" "logs_rad/$OUT.log" | tail -8
 done
 echo "done $(date '+%F %T')"
+
+
+EXTRA_FEATS="FILING_ORDER_C" PA_FORCE_CAT="SERVICEPROVIDERNPI DEPARTMENT_ID PRODUCT_ID PCPNPI REGION FILING_ORDER_C" \
+  LABELS=LABEL_V6_PAX RUN_TAG=fo nohup bash run_rad.sh > run_rad_fo.log 2>&1 &
+
+  python rad_score.py rad_v6pax=exp_rad_v6_pax_s42 rad_v6pax_fo=exp_rad_v6_pax_fo_s42 --out rad_scores_fo.csv
