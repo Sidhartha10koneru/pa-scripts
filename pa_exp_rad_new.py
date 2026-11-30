@@ -56,3 +56,15 @@ pb.load = load
 
 if __name__ == "__main__":
     pe.main()
+
+
+# A. Raghu's list only: 5 base + diagnosis, specialty, NPI, product, quantity, age
+CORE_FEATS="Primary_DX SPECIALTY SERVICEPROVIDERNPI PRODUCT_NAME QUANTITY PAT_AGE" RUN_TAG=api LABELS=LABEL_V6_PAX \
+  nohup bash run_rad.sh > run_rad_api.log 2>&1 &
+
+# B. our core minus department and visit type (the two fields not on his list)
+CORE_FEATS="Primary_DX SPECIALTY SERVICEPROVIDERNPI" RUN_TAG=nodept LABELS=LABEL_V6_PAX \
+  nohup bash run_rad.sh > run_rad_nodept.log 2>&1 &
+
+
+  python rad_score.py rad_v6pax=exp_rad_v6_pax_s42 rad_api=exp_rad_v6_pax_api_s42 rad_nodept=exp_rad_v6_pax_nodept_s42 --out rad_scores_api.csv
