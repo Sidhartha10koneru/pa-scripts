@@ -1,0 +1,5 @@
+python rad_score.py rad_v6pax=exp_rad_v6_pax_s42 rad_api=exp_rad_v6_pax_api_s42 \
+  rad_api_noage=exp_rad_v6_pax_api_noage_s42 rad_api_noprod=exp_rad_v6_pax_api_noprod_s42 --out rad_scores_ablate.csv
+
+
+python -c "import pandas as pd; d=pd.read_csv('rad_scores_ablate.csv'); print(d[(d.answer_key=='LABEL_V6_PAX')&(d.target_recall==0.85)].to_string(index=False))"

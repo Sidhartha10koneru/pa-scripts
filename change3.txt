@@ -1,2 +1,0 @@
-CORE_FEATS="Primary_DX SPECIALTY SERVICEPROVIDERNPI PRODUCT_NAME QUANTITY" RUN_TAG=api_noage LABELS=LABEL_V6_PAX nohup bash run_rad.sh > run_rad_api_noage.log 2>&1 &
-CORE_FEATS="Primary_DX SPECIALTY SERVICEPROVIDERNPI QUANTITY PAT_AGE" RUN_TAG=api_noprod LABELS=LABEL_V6_PAX nohup bash run_rad.sh > run_rad_api_noprod.log 2>&1 &
