@@ -229,3 +229,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+
+nohup python -u rad_edges.py --run exp_rad_v6_pax_api_s42 --out edges_api > run_edges_api.log 2>&1 &
