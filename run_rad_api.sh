@@ -49,3 +49,16 @@ for L in $LABELS; do
   grep -E "CPT range|TRAIN |UPDATE |TEST |trees|AP_svc" "logs_rad/$OUT.log" | tail -8
 done
 echo "done $(date '+%F %T')"
+
+
+# A. Raghu's list only (without age for now)
+CORE_FEATS="Primary_DX SPECIALTY SERVICEPROVIDERNPI PRODUCT_NAME QUANTITY" RUN_TAG=api LABELS=LABEL_V6_PAX \
+  nohup bash run_rad.sh > run_rad_api.log 2>&1 &
+
+# B. our core minus the two off-list fields (department, visit type): isolates what they add
+CORE_FEATS="Primary_DX SPECIALTY SERVICEPROVIDERNPI" RUN_TAG=nodept LABELS=LABEL_V6_PAX \
+  nohup bash run_rad.sh > run_rad_nodept.log 2>&1 &
+
+  python rad_score.py rad_v6pax=exp_rad_v6_pax_s42 rad_api=exp_rad_v6_pax_api_s42 rad_nodept=exp_rad_v6_pax_nodept_s42 --out rad_scores_api.csv
+
+  python -c "import pyarrow.dataset as ds, pyarrow.fs as f; print([c for c in ds.dataset('cli-ml-data-prod/datalake/ai-prior-auth/09282026/std_data_v8_draft/ai_prior_auth_09282026_v3_2026_std.parquet', filesystem=f.S3FileSystem()).schema.names if any(k in c.upper() for k in ('AGE','BIRTH','DOB','PRODUCT','QUANT','UNIT'))])"
