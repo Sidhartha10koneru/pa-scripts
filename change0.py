@@ -1,2 +1,1 @@
-head -12 label_eda/E3_top_payers.csv
-python -c "import pandas as pd,glob,re;d=pd.concat(pd.read_parquet(f,columns=['PAYOR']) for f in glob.glob('<data path>/*_std.parquet'));p=d.PAYOR.astype(str);print(p[p.str.upper().str.contains('MEDICARE')].value_counts().head(20))"
+python -c "import pandas as pd;d=pd.concat(pd.read_parquet(f's3://cli-ml-data-prod/datalake/ai-prior-auth/09282026/std_data_v8_draft/ai_prior_auth_09282026_v3_{y}_std.parquet',columns=['PAYOR']) for y in range(2022,2027));p=d.PAYOR.astype(str);print(p[p.str.upper().str.startswith('MEDICARE')].value_counts())"
