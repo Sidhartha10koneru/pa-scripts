@@ -145,3 +145,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+python rad_holdout.py exp_rad_v7_strict_api_s42 --label LABEL_V7_STRICT --fixed-cut 0.9104 --out holdout_v7_api.csv
