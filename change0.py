@@ -1,1 +1,2 @@
-python -c "import pyarrow.dataset as ds, pyarrow.fs as f; n=ds.dataset('cli-ml-data-prod/datalake/ai-prior-auth/09282026/std_data_v8_draft/ai_prior_auth_09282026_v3_2026_std.parquet', filesystem=f.S3FileSystem()).schema.names; print(len(n)); print(sorted(n))"
+head -12 label_eda/E3_top_payers.csv
+python -c "import pandas as pd,glob,re;d=pd.concat(pd.read_parquet(f,columns=['PAYOR']) for f in glob.glob('<data path>/*_std.parquet'));p=d.PAYOR.astype(str);print(p[p.str.upper().str.contains('MEDICARE')].value_counts().head(20))"
