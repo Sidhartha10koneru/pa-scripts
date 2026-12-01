@@ -1,5 +1,6 @@
-# primary-line scoring (default)
-nohup python -u fam_check.py --run exp_rad_v6_pax_api_s42 --out fam_api_prim --family IMAG --recall-within > run_fam_api_prim.log 2>&1 &
-
-# highest-line scoring (today's)
-nohup python -u fam_check.py --run exp_rad_v6_pax_api_s42 --out fam_api_max --family IMAG --recall-within --scoring max > run_fam_api_max.log 2>&1 &
+python -c "
+import pandas as pd
+for l in ['cpt','payer','plan']:
+    t=pd.read_csv(f'rad_mix_trend/{l}_top.csv',index_col=0).sort_values('PA',ascending=False).head(10)
+    t['share_of_PA']=(t.PA/123327).round(3); t.index=[str(i)[:45] for i in t.index]
+    print('==',l); print(t[['services','PA','PA_rate','share_of_PA']].to_string())"
