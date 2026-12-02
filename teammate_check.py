@@ -6,6 +6,7 @@ Input: files from export_service_scores.py (columns: set = tune/test, y, score_m
 Cut-offs are chosen on set == "tune" (recall_85 -> t_flag, recall_<low> -> t_low) and applied to set == "test".
 
   python teammate_check.py share/frozen_v7_api_service_scores.parquet share/tval_v7_api_service_scores.parquet --low 97
+  python teammate_check.py share/frozen_v7_api_service_scores.parquet --low 97 --eval tune,test --out teammate_check_may_jul.json
 """
 import argparse
 import json
@@ -80,16 +81,26 @@ def main():
     ap.add_argument("files", nargs="+")
     ap.add_argument("--flag", default="85", help="recall %% for t_flag")
     ap.add_argument("--low", default="97", help="recall %% for t_low (ask the teammate: 95 or 97)")
+    ap.add_argument("--eval", default="test",
+                    help="sets to report on, comma-separated: test (Jun-Jul) or tune,test (May-Jul). "
+                         "Cut-offs are always chosen on tune (May).")
     ap.add_argument("--out", default="teammate_check.json")
     a = ap.parse_args()
     allres, rows = {}, []
     for f in a.files:
         df = pd.read_parquet(f)
-        tune, test = df[df.set == "tune"], df[df.set == "test"]
+        tune, test = df[df.set == "tune"], df[df.set.isin(a.eval.split(","))]
         for sc in ["score_max", "score_primary"]:
             tf = find_threshold(tune, f"recall_{a.flag}", score_col=sc)["threshold"]
             tl = find_threshold(tune, f"recall_{a.low}", score_col=sc)["threshold"]
             res = threshold_summary(test, tf, tl, score_col=sc)
+            # without abstain: one cut-off (t_flag); everything below it is cleared as not required
+            yv, sv = test.y.to_numpy(dtype=bool), test[sc].to_numpy(dtype=float)
+            cl = sv < tf
+            res["without_abstain"] = {"n_cleared": int(cl.sum()), "pa_wrongly_cleared": int((yv & cl).sum()),
+                                      "pct_of_cleared": float((yv & cl).sum() / max(cl.sum(), 1)),
+                                      "precision": float((yv & ~cl).sum() / max((~cl).sum(), 1)),
+                                      "recall": float((yv & ~cl).sum() / max(yv.sum(), 1)), "n_pa": int(yv.sum())}
             allres[f"{f}::{sc}"] = res
             d = res["decisions"]
             rows.append({"file": f.split("/")[-1], "scoring": sc.replace("score_", ""),
@@ -99,7 +110,10 @@ def main():
                          "precision_req": round(d["precision_required"], 4), "recall_req": round(d["recall_required"], 4),
                          "abstain_rate": round(d["abstain_rate"], 4), "PA_in_abstain": round(d["positive_rate_abstained"], 4),
                          "missed": d["missed_positives"], "miss_rate_nr": round(d["miss_rate_not_required"], 5),
-                         "coverage": round(d["coverage"], 4)})
+                         "coverage": round(d["coverage"], 4),
+                         "n_abstain": d["n_abstain"], "n_pa": res["without_abstain"]["n_pa"],
+                         "missed_no_abstain": res["without_abstain"]["pa_wrongly_cleared"],
+                         "n_cleared_no_abstain": res["without_abstain"]["n_cleared"]})
     pd.set_option("display.width", 250)
     print(pd.DataFrame(rows).to_string(index=False))
     json.dump(allres, open(a.out, "w"), indent=2)
