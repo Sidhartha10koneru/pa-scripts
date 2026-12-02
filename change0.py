@@ -1,3 +1,2 @@
-cd final_poc_v1_v7strict_20261130/code && python ../../check_against_efs.py; cd ../..
-
-mkdir -p poc_v1_eval && cp rad_holdout.py rad_mix_trend.py pa_exp_rad_val.py run_rad.sh label_eda.py poc_v1_eval/ && sha256sum poc_v1_eval/* > poc_v1_eval/SHA256SUMS.txt && chmod -R a-w poc_v1_eval
+python export_service_scores.py exp_rad_v7_strict_api_tval_s42 --tune-file exp_rad_v7_strict_api_tval_s42/val_preds.parquet --out share/tval_v7_api_service_scores.parquet
+python teammate_check.py share/frozen_v7_api_service_scores.parquet share/tval_v7_api_service_scores.parquet --low 97
