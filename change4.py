@@ -1,1 +1,3 @@
-python -c "import pandas as pd; d=pd.read_csv('feats_confusion.csv'); print(d[(d['answer key']=='agreed')&(d['target recall']=='85%')].to_string(index=False))"
+cd ~/user-default-efs/ksidhar/Global_prd_rules
+cat exp_timeval_2m_primary_test/split_info.json | python -m json.tool | head -40
+cat exp_timeval_2m_primary_test/metrics.csv
