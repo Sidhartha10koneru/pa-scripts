@@ -1,5 +1,2 @@
-python -c "
-import json,pandas as pd
-d=json.load(open('teammate_check.json'))
-rows={k.split('/')[-1].replace('_service_scores.parquet','').replace('::score_',' | '):{'t_flag':v['t_flag'],'t_low':v['t_low'],**v['decisions'],**{'do_'+a:b for a,b in v['decided_only'].items() if a!='confusion_matrix'},**{'do_'+a:b for a,b in v['decided_only']['confusion_matrix'].items()}} for k,v in d.items()}
-pd.set_option('display.width',250);print(pd.DataFrame(rows).round(4).to_string())"
+python -c "import json;c=json.load(open('final_poc_v1_v7strict_20261130/run/split_info.json'));print({k:c.get(k) for k in ['val_start','es_metric','refit_full','validation','update_start','test_start','test_end']})"
+grep -i -E "refit|fit .* lines|validation" final_poc_v1_v7strict_20261130/logs/*.log | head
