@@ -1,2 +1,2 @@
-python export_service_scores.py exp_rad_v7_strict_api_tval_s42 --tune-file exp_rad_v7_strict_api_tval_s42/val_preds.parquet --out share/tval_v7_api_service_scores.parquet
-python teammate_check.py share/frozen_v7_api_service_scores.parquet share/tval_v7_api_service_scores.parquet --low 97
+ls -d exp_timeval*
+for d in exp_timeval*/; do echo "== $d"; python -c "import json;c=json.load(open('${d}split_info.json'));print({k:c.get(k) for k in ['val_start','es_metric','refit_full','train_years','label_col','models']})"; cat ${d}metrics.csv; done
