@@ -1,7 +1,5 @@
-# 1. export our service-level scores (May / Jun–Jul for the frozen model; Feb–Apr / May–Jul for time-validation)
-python export_service_scores.py exp_rad_v7_strict_api_s42 --out share/frozen_v7_api_service_scores.parquet
-python export_service_scores.py exp_rad_v7_strict_api_tval_s42 --tune-file exp_rad_v7_strict_api_tval_s42/val_preds.parquet \
-    --out share/tval_v7_api_service_scores.parquet
-
-# 2. his functions on our scores
-python teammate_check.py share/frozen_v7_api_service_scores.parquet share/tval_v7_api_service_scores.parquet --low 97
+python -c "
+import json,pandas as pd
+d=json.load(open('teammate_check.json'))
+rows={k.split('/')[-1].replace('_service_scores.parquet','').replace('::score_',' | '):{'t_flag':v['t_flag'],'t_low':v['t_low'],**v['decisions'],**{'do_'+a:b for a,b in v['decided_only'].items() if a!='confusion_matrix'},**{'do_'+a:b for a,b in v['decided_only']['confusion_matrix'].items()}} for k,v in d.items()}
+pd.DataFrame(rows).round(4).to_csv('teammate_check_table.csv')"
