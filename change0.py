@@ -1,12 +1,3 @@
-PA_FORCE_CAT="SERVICEPROVIDERNPI QUANTITY" RAD_SCRIPT=pa_exp_rad_val.py EXTRA_ARGS="--val-start 2026-02-01" RUN_TAG=api_tval \
-CORE_FEATS="Primary_DX SPECIALTY SERVICEPROVIDERNPI PRODUCT_NAME QUANTITY PAT_AGE" LABELS=LABEL_V7_STRICT \
-nohup bash run_rad.sh > run_rad_tval.log 2>&1 &
+cd final_poc_v1_v7strict_20261130/code && python ../../check_against_efs.py; cd ../..
 
-
-python -c "import json;a=sorted(json.load(open('exp_rad_v7_strict_api_s42/models/lgb_ctx_full_categories.json')));b=sorted(json.load(open('exp_rad_v7_strict_api_tval_s42/models/lgb_ctx_full_categories.json')));print('same' if a==b else (a,b))"
-
-
-
-grep -c RUN_ENV_OUT run_rad.sh; grep -c tune_file rad_holdout.py; ls pa_exp_rad_val.py
-
-grep -E "validation|forced categorical|: categorical" logs_rad/exp_rad_v7_strict_api_tval_s42.log run_rad_tval.log
+mkdir -p poc_v1_eval && cp rad_holdout.py rad_mix_trend.py pa_exp_rad_val.py run_rad.sh label_eda.py poc_v1_eval/ && sha256sum poc_v1_eval/* > poc_v1_eval/SHA256SUMS.txt && chmod -R a-w poc_v1_eval
