@@ -1,3 +1,2 @@
 cd ~/user-default-efs/ksidhar/Global_prd_rules
-cat exp_timeval_2m_primary_test/split_info.json | python -m json.tool | head -40
-cat exp_timeval_2m_primary_test/metrics.csv
+python teammate_check.py share/frozen_v7_api_service_scores.parquet --low 97 --eval tune,test --out teammate_check_may_jul.json
