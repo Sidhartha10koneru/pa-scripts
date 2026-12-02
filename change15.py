@@ -1,8 +1,7 @@
-python -c "import json;print(json.load(open('exp_rad_v7_strict_api_s42/split_info.json'))['command'])"
+# 1. export our service-level scores (May / Jun–Jul for the frozen model; Feb–Apr / May–Jul for time-validation)
+python export_service_scores.py exp_rad_v7_strict_api_s42 --out share/frozen_v7_api_service_scores.parquet
+python export_service_scores.py exp_rad_v7_strict_api_tval_s42 --tune-file exp_rad_v7_strict_api_tval_s42/val_preds.parquet \
+    --out share/tval_v7_api_service_scores.parquet
 
-RAD_SCRIPT=pa_exp_rad_val.py EXTRA_ARGS="--val-start 2026-02-01" RUN_TAG=api_tval \
-CORE_FEATS="<feats>" LABELS=LABEL_V7_STRICT nohup bash run_rad.sh > run_rad_tval.log 2>&1 &
-
-python rad_holdout.py exp_rad_v7_strict_api_tval_s42 --label LABEL_V7_STRICT \
-    --tune-file exp_rad_v7_strict_api_tval_s42/val_preds.parquet --out holdout_tval.csv
-
+# 2. his functions on our scores
+python teammate_check.py share/frozen_v7_api_service_scores.parquet share/tval_v7_api_service_scores.parquet --low 97
