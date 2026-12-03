@@ -199,3 +199,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+cd ~/user-default-efs/ksidhar/Global_prd_rules
+python rad_fp_fn.py --run exp_rad_v7_strict_api_s42 --scores share/frozen_v7_api_service_scores.parquet --top 8 --out fp_fn_may_jul
