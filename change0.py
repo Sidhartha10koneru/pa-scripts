@@ -1,2 +1,8 @@
-ls -d exp_timeval*
-for d in exp_timeval*/; do echo "== $d"; python -c "import json;c=json.load(open('${d}split_info.json'));print({k:c.get(k) for k in ['val_start','es_metric','refit_full','train_years','label_col','models']})"; cat ${d}metrics.csv; done
+cd ~/user-default-efs/ksidhar/Global_prd_rules
+API="Primary_DX SPECIALTY SERVICEPROVIDERNPI PRODUCT_NAME QUANTITY PAT_AGE"
+for cfg in "mc5:PA_MIN_COUNT=5" "te:PA_TE=all" "te_mc5:PA_TE=all PA_MIN_COUNT=5"; do
+  tag=${cfg%%:*}; envs=${cfg#*:}
+  env $envs RAD_SCRIPT=pa_exp_rad_te.py RUN_TAG=api_$tag CORE_FEATS="$API" LABELS=LABEL_V7_STRICT bash run_rad.sh
+done > run_te.log 2>&1 &
+
+python payer_drift.py --payer "MVP"
