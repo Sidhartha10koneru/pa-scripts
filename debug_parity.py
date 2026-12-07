@@ -104,4 +104,7 @@ for f in feats:
                            "pa_predict": B[bad].values}).value_counts().head(6)
         print("      " + ex.to_string().replace("\n", "\n      "))
 print("\nraw dtypes:", R.dtypes.astype(str).to_dict())
-os._exit(0)
+os._exit(0)\\
+
+cd ~/user-default-efs/ksidhar/Global_prd_rules
+python pa_demo/debug_parity.py --frozen final_poc_v1_v7strict_20261130 2>&1 | tail -60
