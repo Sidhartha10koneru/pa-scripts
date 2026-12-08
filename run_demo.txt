@@ -19,3 +19,25 @@ EOF
 zip -r pa_demo_package.zip run_demo.sh pa_demo pa_demo_adaptive pa_stats .streamlit Optum-wordmark.png demo_cases.json \
   -x "*/__pycache__/*"
 ls -lh pa_demo_package.zip
+
+
+
+
+cd ~/user-default-efs/ksidhar/Global_prd_rules
+SHARE=~/user-default-efs/ksidhar/pa_demo_share
+mkdir -p $SHARE
+cp -r run_demo.sh pa_demo pa_demo_adaptive pa_stats .streamlit Optum-wordmark.png demo_cases.json $SHARE/
+find $SHARE -name __pycache__ -prune -exec rm -rf {} +
+(cd $SHARE && zip -qr ../pa_demo_share.zip . )      # optional single file next to the folder
+du -sh $SHARE; ls -a $SHARE
+
+
+ls -ld ~/user-default-efs/ksidhar ~/user-default-efs/ksidhar/pa_demo_share
+
+
+how to use
+
+cp -r ~/user-default-efs/ksidhar/pa_demo_share ~/user-default-efs/<raghu>/pa_demo_run     # his own copy
+cd ~/user-default-efs/<raghu>/pa_demo_run
+bash run_demo.sh adaptive       # or: frozen, stats
+# open <his Studio URL>/jupyterlab/default/proxy/8502/   (frozen 8501, stats 8503)
