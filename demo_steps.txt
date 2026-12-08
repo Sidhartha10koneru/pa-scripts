@@ -1,0 +1,21 @@
+Running the PA demo
+
+1. Get your own copy (one time; it's on shared EFS):
+
+bash
+cp -r ~/user-default-efs/ksidhar/pa_demo_share ~/user-default-efs/<your id>/pa_demo_run
+cd ~/user-default-efs/<your id>/pa_demo_run
+
+If ~/user-default-efs/ksidhar doesn't resolve, the full path is /home/sagemaker-user/user-default-efs/ksidhar/pa_demo_share.
+
+2. Start an app from that folder, one per terminal, and keep the terminal open (Ctrl+C stops it):
+
+bash
+bash run_demo.sh adaptive     # main demo (port 8502)
+bash run_demo.sh frozen       # frozen model only (port 8501), optional
+
+The first run installs anything missing (streamlit, lightgbm, …) automatically.
+
+3. Open it in the browser: take your JupyterLab address and replace the part after /jupyterlab/default/ with proxy/8502/:
+https://<your-studio-id>.studio.us-east-1.sagemaker.aws/jupyterlab/default/proxy/8502/
+Don't use the "Network URL" or "External URL" that Streamlit prints.
