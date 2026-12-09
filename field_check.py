@@ -105,3 +105,9 @@ for c in ["precision", "decided recall", "review %"]:
 print("\n[3] blank one field on every line (as if not available at inference); sorted by AUC-PR drop")
 print(fmt.to_string(index=False))
 print("\nwritten field_check.csv")
+
+
+
+cp <saved>/field_check.py pa_demo/        # next to check_parity.py
+python -u pa_demo/field_check.py --limit 20000   # quick look, ~1 min
+python -u pa_demo/field_check.py                 # full May–Jul, a few minutes
