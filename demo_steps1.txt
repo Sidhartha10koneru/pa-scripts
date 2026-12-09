@@ -1,0 +1,39 @@
+cd ~/user-default-efs/ksidhar/pa_demo_share
+
+cat > requirements.txt <<'EOF'
+streamlit==1.68.0
+lightgbm==4.7.0
+pandas==2.3.3
+numpy
+pyarrow
+altair
+scikit-learn
+EOF
+
+cat > run_local.sh <<'EOF'
+#!/bin/bash
+# Mac / Linux:  bash run_local.sh [adaptive|frozen|stats]
+cd "$(dirname "$0")"
+APP=${1:-adaptive}
+case $APP in
+  adaptive) F=pa_demo_adaptive/adaptive_app.py; P=8502; X="" ;;
+  frozen)   F=pa_demo/streamlit_app.py;          P=8501; X="-- --model-dir pa_demo/model --cases demo_cases.json" ;;
+  stats)    F=pa_stats/stats_page.py;            P=8503; X="" ;;
+esac
+echo "Opening http://localhost:$P"
+python -m streamlit run $F --server.port $P $X
+EOF
+
+cat > run_local.bat <<'EOF'
+@echo off
+REM Windows:  run_local.bat [adaptive|frozen|stats]
+cd /d "%~dp0"
+set APP=%1
+if "%APP%"=="" set APP=adaptive
+if "%APP%"=="adaptive" python -m streamlit run pa_demo_adaptive\adaptive_app.py --server.port 8502
+if "%APP%"=="frozen"   python -m streamlit run pa_demo\streamlit_app.py --server.port 8501 -- --model-dir pa_demo\model --cases demo_cases.json
+if "%APP%"=="stats"    python -m streamlit run pa_stats\stats_page.py --server.port 8503
+EOF
+
+find . -name __pycache__ -prune -exec rm -rf {} +
+cd .. && python -c "import shutil; shutil.make_archive('pa_demo_local', 'zip', 'pa_demo_share')" && ls -lh pa_demo_local.zip
