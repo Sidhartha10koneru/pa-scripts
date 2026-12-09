@@ -121,3 +121,8 @@ for g in fmt.group.unique():
     print(fmt[fmt.group == g].drop(columns="group").to_string(index=False), "\n")
 print("written fairness_check.csv (aggregates only)")
 print("Read: compare missed-PA and false-alarm rates across groups with similar PA rates; big gaps = check.")
+
+
+cp <saved>/fairness_check.py pa_demo/
+python -u pa_demo/fairness_check.py            # age, product/POS blank, top payers, top products
+python -u pa_demo/fairness_check.py --audit    # + sex / race / ethnicity, if those columns exist
