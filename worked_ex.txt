@@ -1,0 +1,22 @@
+The fill-in, worked through
+
+The scores below are real, from your earlier product run on the Oxford case. The percentages are illustrative; the real ones are in impute.json, and the command at the end prints them.
+
+Request: CPT 72197, Oxford Health Plans, Oxford Freedom plan, product blank, place of service 11, age 65
+
+Step 1: look up the plan in impute.json. Among Jan 2024 – Apr 2026 radiology lines for "OXFORD HEALTH PLANS | OXFORD FREEDOM" where product was recorded, suppose the products were:
+
+Product	Share of lines
+OXFORD FREEDOM	90%
+OXFORD LIBERTY	6%
+*Unspecified Plan	4%
+
+Step 2: score the request once per product, with the same model and everything else unchanged:
+
+Product	Model score	× Share	= Contribution
+OXFORD FREEDOM	0.994	0.90	0.8946
+OXFORD LIBERTY	0.992	0.06	0.0595
+*Unspecified Plan	0.987	0.04	0.0395
+Weighted average			0.994 → PA required
+
+Step 3: compare with what happened 
