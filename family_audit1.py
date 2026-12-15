@@ -13,8 +13,10 @@ and RADIOLOGY_OTHER (everything else). This script compares that with finer opti
 
 Test = leave-one-CPT-out: for every radiology CPT, pretend it is unknown and predict its PA rate from the OTHER
 CPTs in its family (and family x payer). A good family predicts an unseen code's PA rate well.
+Family rates are smoothed toward the parent level (--smooth 20, like the back-off; mod_region -> modality).
   mae_cpt        volume-weighted |true CPT PA rate - family rate without that CPT|
   mae_joint      same per CPT x payer cell, from family x payer without that CPT
+  mae_pa_heavy   mae_cpt over CPTs with PA rate >= 20% only (the codes a family must not hide)
   pa_lines_low   PA lines in CPTs whose leave-out family rate is < --low (default 2%): PA the family would hide
   fallback_cpts  CPTs whose family has < --min lines once the CPT is removed (mod_region -> modality, others -> radiology)
 
@@ -62,7 +64,7 @@ DRAFT_RANGES = [
     (74712, 74713, "MRI", "FETAL"), (74018, 74022, "XRAY", "ABDOMEN"), (74210, 74363, "FLUORO", "GI"),
     (74400, 74485, "FLUORO", "GU"), (74710, 74775, "FLUORO", "GYN"),
     # heart, vessels
-    (75557, 75565, "MRI", "HEART"), (75571, 75574, "CT", "HEART"), (75635, 75635, "CT", "VASCULAR"),
+    (75557, 75565, "MRI", "HEART"), (75571, 75574, "CT", "HEART"), (75580, 75580, "CT", "HEART"), (75635, 75635, "CT", "VASCULAR"),
     (75600, 75989, "IR", "VASCULAR"),
     # other diagnostic radiology
     (76376, 76377, "POSTPROC", "3D"), (76380, 76380, "CT", "OTHER"), (76390, 76391, "MRI", "OTHER"),
@@ -123,13 +125,15 @@ def load(a):
     return d[["cpt", "payer", "y"]]
 
 
-def loo(cell, fam_col, key_cols, min_n, overall):
+def loo(cell, fam_col, key_cols, min_n, overall, k=0.0):
     """leave-one-CPT-out family rate for every row of cell (one row per cpt [x payer]);
     overall = fallback when the family is too small without the CPT (a number, or an array = parent level)"""
     g = cell.groupby([fam_col] + key_cols[1:], observed=True)[["n", "pa"]].transform("sum")
     rest_n, rest_pa = g.n - cell.n, g.pa - cell.pa
     ok = rest_n >= min_n
-    pred = np.where(ok, rest_pa / rest_n.where(ok, 1), overall)
+    parent = np.broadcast_to(np.asarray(overall, dtype=float), (len(cell),))
+    smoothed = (rest_pa + k * parent) / (rest_n + k).where(ok | (k > 0), 1)   # shrink toward parent, like the back-off
+    pred = np.where(ok, smoothed, parent)
     return pred, ok
 
 
@@ -142,6 +146,7 @@ def main():
     ap.add_argument("--bo-code", default="bo_code")
     ap.add_argument("--rbcs", help="optional CSV with columns cpt,rbcs_family (e.g. built from the CMS RBCS file)")
     ap.add_argument("--min", type=int, default=20, help="lines a family needs (without the CPT) to be usable")
+    ap.add_argument("--smooth", type=float, default=20.0, help="shrink family rate toward its parent (0 = off)")
     ap.add_argument("--low", type=float, default=0.02, help="family rate below this would look 'not required'")
     ap.add_argument("--cpt-col", default="FINAL_CPT")
     ap.add_argument("--payer-col", default="PAYOR")
@@ -178,14 +183,16 @@ def main():
     for s in schemes:          # mod_region falls back to modality (like the back-off chain), others to radiology overall
         f1 = parent1.get("modality", overall) if s == "mod_region" else overall
         f2 = parent2.get("modality", overall) if s == "mod_region" else overall
-        p1, ok1 = loo(by_cpt, s, ["cpt"], a.min, f1)
-        p2, _ = loo(by_cell, s, ["cpt", "payer"], a.min, f2)
+        p1, ok1 = loo(by_cpt, s, ["cpt"], a.min, f1, a.smooth)
+        p2, _ = loo(by_cell, s, ["cpt", "payer"], a.min, f2, a.smooth)
         parent1[s], parent2[s] = p1, p2
         by_cpt[f"loo_{s}"] = p1
         low = p1 < a.low
+        heavy = (by_cpt.rate >= 0.2).values      # codes where PA is common: the ones we must not hide
         rows.append({"scheme": s, "families": by_cpt[s].nunique(),
                      "mae_cpt": float(np.average(np.abs(by_cpt.rate - p1), weights=by_cpt.n)),
                      "mae_joint": float(np.average(np.abs(by_cell.rate - p2), weights=by_cell.n)),
+                     "mae_pa_heavy": float(np.average(np.abs(by_cpt.rate - p1)[heavy], weights=by_cpt.n[heavy])),
                      "pa_lines_low": int(by_cpt.pa[low].sum()),
                      "pa_lines_low_%": 100 * by_cpt.pa[low].sum() / by_cpt.pa.sum(),
                      "fallback_cpts": int((~ok1).sum())})
