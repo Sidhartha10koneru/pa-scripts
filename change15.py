@@ -1,31 +1,26 @@
-cd ~/user-default-efs/ksidhar/Global_prd_rules
-python -c "import zipfile; zipfile.ZipFile('demo_update_1209.zip').extractall('.')"
-cp pa_demo/{pa_predict.py,streamlit_app.py} ../pa_demo_share/pa_demo/
-cp pa_demo_adaptive/{pa_predict_bo.py,adaptive_app.py,list_examples.py} ../pa_demo_share/pa_demo_adaptive/
-ls ../pa_demo_share/pa_demo/model/impute.json ../pa_demo_share/pa_demo_adaptive/model_bo/impute.json
+# check the bo_code folder came along with the copy
+ls bo_code
+
+# point the script at it
+sed -i 's/PAPredictorBO(a.model_dir)/PAPredictorBO(a.model_dir, bo_code="bo_code")/' unseen_cpt_check.py
+grep -n "PAPredictorBO(" unseen_cpt_check.py      # should now show bo_code="bo_code"
+
+# rerun (keep --run, it fixed the earlier file-not-found error)
+python -u unseen_cpt_check.py \
+  --run ../final_poc_v1_v7strict_20261130/run \
+  --model-dir model_bo \
+  --limit 20000
 
 
-cd ../pa_demo_share
-python - <<'EOF'
-import sys; sys.path[:0]=['pa_demo_adaptive','pa_demo']
-from pa_predict import PAPredictor
-from pa_predict_bo import PAPredictorBO
-L='pa_demo_adaptive/model_bo'; bo=PAPredictorBO(L,'pa_demo_adaptive/bo_code',lookup_dir=L+'/lookups')
-fz=PAPredictor('pa_demo/model')
-rec={'cpt':'72197','payer':'OXFORD HEALTH PLANS','plan':'OXFORD FREEDOM','product':'OXFORD FREEDOM','pos':'11',
-     'specialty':'Radiology','primary_dx':'N40.0','quantity':1,'age':65}
-for name,m in [('adaptive',bo),('frozen',fz)]:
-    for p in ['OXFORD FREEDOM',None]:
-        r=m.predict_one(dict(rec,product=p)); print(f"{name:<9} product={str(p):<15} {r['score']:.3f} {r['decision']}")
-EOF
+pa_model_bo_v1/
+  pa_predict.py, pa_predict_bo.py   ← predictor; imports only from this folder
+  adaptive_app.py, whatif.py, …     ← demo app
+  model_bo/                         ← model, categories, cut-offs, history snapshots
+  bo_code/                          ← teammate's back-off code
+  tools/                            ← checks (field_check, unseen_cpt_check, …)
+  README.md                         ← how to run, what's inside
 
+bash make_bo_package.s
 
-cd ~/user-default-efs/ksidhar
-find pa_demo_share -name __pycache__ -prune -exec rm -rf {} +
-rm -f pa_demo_local.zip
-python -c "import shutil; shutil.make_archive('pa_demo_local','zip','pa_demo_share')" && ls -lh pa_demo_local.zip
-
-cd ~/Downloads
-unzip -o pa_demo_local.zip -d pa_demo_local
-cd pa_demo_local && source .venv/bin/activate
-bash run_local.sh adaptive
+cd pa_model_bo_v1
+python -u tools/unseen_cpt_check.py --run ../final_poc_v1_v7strict_20261130/run --model-dir model_bo --limit 20000
