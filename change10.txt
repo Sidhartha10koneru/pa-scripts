@@ -1,0 +1,10 @@
+# 1. keep the fix in its own copy
+cp -rp pa_demo           pa_demo_fill
+cp -rp pa_demo_adaptive  pa_demo_adaptive_fill
+
+# 2. restore the original demo (no fill-in)
+for f in $(find pa_demo pa_demo_adaptive -name impute.json); do mv "$f" "$f.off"; done
+
+
+
+PA_DEMO_DIR=pa_demo_fill streamlit run pa_demo_adaptive_fill/adaptive_app.py
