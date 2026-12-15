@@ -5,6 +5,7 @@ add_features.cpt_family) radiology has only two families: RADIOLOGY_ADVANCED_IMA
 and RADIOLOGY_OTHER (everything else). This script compares that with finer options:
 
   current      teammate's cpt_family (imported from bo_code/shared_code/add_features.py - unchanged)
+  current_plus current + EXTRA_ADVANCED codes moved to RADIOLOGY_ADVANCED_IMAGING (targeted fix, still 2 families)
   prefix3      first 3 digits of the CPT (simple baseline)
   modality     CT / MRI / PET / NUC / US / XRAY / FLUORO / MAMMO / DEXA / IR / RADONC / UNLISTED ...
   mod_region   modality x body region (MRI_SPINE, CT_ABD, US_OB, ...)        <- the proposed granular family
@@ -90,6 +91,21 @@ DRAFT_RANGES = [
 ]
 
 
+# targeted amendment to the CURRENT scheme: CT/MR-based codes the teammate's ranges leave in RADIOLOGY_OTHER
+# (found by the leave-one-CPT-out audit: high PA rate, hidden by the RADIOLOGY_OTHER fallback). Verify each code.
+EXTRA_ADVANCED = [(75580, 75580),   # coronary FFR from CT angiography data (CT heart)
+                  (76376, 76377),   # 3D rendering of CT / MR / US images
+                  (74261, 74263),   # CT colonography
+                  (77011, 77014),   # CT guidance
+                  (77021, 77022)]   # MR guidance
+
+
+def current_plus(fam, cpt):
+    if fam == "RADIOLOGY_OTHER" and cpt.isdigit() and any(lo <= int(cpt) <= hi for lo, hi in EXTRA_ADVANCED):
+        return "RADIOLOGY_ADVANCED_IMAGING"
+    return fam
+
+
 def draft_family(cpt):
     """CPT -> (modality, modality_region) from DRAFT_RANGES; non-numeric / out of range -> RAD_UNMAPPED"""
     if not (isinstance(cpt, str) and cpt.isdigit() and len(cpt) == 5):
@@ -164,10 +180,11 @@ def main():
 
     cpts = pd.DataFrame({"cpt": sorted(d.cpt.unique())})
     cpts["current"] = [af.cpt_family(af.clean_cpt(c)) for c in cpts.cpt]
+    cpts["current_plus"] = [current_plus(f, c) for f, c in zip(cpts.current, cpts.cpt)]
     cpts["prefix3"] = cpts.cpt.str[:3]
     fam = [draft_family(c) for c in cpts.cpt]
     cpts["modality"], cpts["mod_region"] = [f[0] for f in fam], [f[1] for f in fam]
-    schemes = ["current", "prefix3", "modality", "mod_region"]
+    schemes = ["current", "current_plus", "prefix3", "modality", "mod_region"]
     if a.rbcs:
         r = pd.read_csv(a.rbcs, dtype=str)
         cpts = cpts.merge(r[["cpt", "rbcs_family"]].drop_duplicates("cpt"), on="cpt", how="left")
