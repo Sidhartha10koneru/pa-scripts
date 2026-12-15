@@ -38,11 +38,20 @@ if "--out" in args:
 else:
     args += ["--out", out]
 env = {k: str(v) for k, v in info.get("env", {}).items()}
+# any setting that points into the reference run (e.g. PA_VAL_OUT=<ref>/val_preds.parquet) is redirected to the
+# NEW run folder - otherwise the retrain would write into, or fail on, the demo run's folder
+ref_name, moved = os.path.basename(ref), {}
+for k, v in list(env.items()):
+    if ref_name in v:
+        env[k] = os.path.join(out, v.split(ref_name, 1)[1].lstrip("/"))
+        moved[k] = (v, env[k])
 
 print("reference run :", ref)
 print("script        :", script, "(copy in the work folder)")
 print("arguments     :", " ".join(args))
 print("environment   :", env)
+for k, (old, new) in moved.items():
+    print(f"redirected    : {k}: {old} -> {new}")
 print("change        : CPT family = current_plus (rad_family.py)")
 if a.dry_run:
     raise SystemExit(0)
@@ -51,6 +60,9 @@ if not os.path.exists(script):
 if env.get("PA_BO_FAMILIES", "his") != "his":
     raise SystemExit("reference run did not use PA_BO_FAMILIES=his; current_plus patches his families only")
 
+leftover = [k for k, v in env.items() if ref_name in v]
+if leftover:
+    raise SystemExit(f"settings still point at the reference run: {leftover}")
 os.environ.update(env)
 sys.path.insert(0, os.getcwd())
 import rad_family  # noqa: E402
