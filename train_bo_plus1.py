@@ -1,4 +1,4 @@
-"""train_bo_plus.py - retrain the back-off model EXACTLY like the demo run (exp_rad_v7_strict_api_bo2_s42), with one
+"""train_bo_plus.py  new - retrain the back-off model EXACTLY like the demo run (exp_rad_v7_strict_api_bo2_s42), with one
 change: CPT families = current_plus (rad_family.py). Writes to a NEW run folder; nothing existing is changed.
 
 It reads the demo run's split_info.json, restores the same PA_* environment and the same command-line arguments,
@@ -20,6 +20,7 @@ import sys
 ap = argparse.ArgumentParser()
 ap.add_argument("--ref", required=True, help="the demo back-off run folder (has split_info.json)")
 ap.add_argument("--out", required=True, help="NEW run folder for the retrained model")
+ap.add_argument("--family", default="rad_family", help="family module: rad_family (5 ranges) or rad_family_v2 (modality rule)")
 ap.add_argument("--dry-run", action="store_true")
 a = ap.parse_args()
 
@@ -52,7 +53,7 @@ print("arguments     :", " ".join(args))
 print("environment   :", env)
 for k, (old, new) in moved.items():
     print(f"redirected    : {k}: {old} -> {new}")
-print("change        : CPT family = current_plus (rad_family.py)")
+print(f"change        : CPT family = {a.family}.py")
 if a.dry_run:
     raise SystemExit(0)
 if not os.path.exists(script):
@@ -65,7 +66,8 @@ if leftover:
     raise SystemExit(f"settings still point at the reference run: {leftover}")
 os.environ.update(env)
 sys.path.insert(0, os.getcwd())
-import rad_family  # noqa: E402
+import importlib  # noqa: E402
+rad_family = importlib.import_module(a.family)
 rad_family.patch(env.get("PA_BO_CODE"))
 
 sys.argv = [script] + args
@@ -73,8 +75,8 @@ try:
     runpy.run_path(script, run_name="__main__")
 finally:
     if os.path.isdir(os.path.join(out, "code")):
-        for f in ("rad_family.py", "train_bo_plus.py"):
+        for f in (a.family + ".py", "train_bo_plus.py"):
             shutil.copy(f, os.path.join(out, "code"))
-        json.dump({"reference_run": ref, "change": "cpt_family = current_plus",
-                   "extra_advanced": rad_family.EXTRA_ADVANCED},
+        json.dump({"reference_run": ref, "change": f"cpt_family = {a.family}",
+                   "rules": getattr(rad_family, "EXTRA_ADVANCED", None) or getattr(rad_family, "MODALITY_RANGES", None)},
                   open(os.path.join(out, "bo_plus_change.json"), "w"), indent=1)
