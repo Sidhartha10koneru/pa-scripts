@@ -1,6 +1,5 @@
-PYTHONPATH=. python -u tools/unseen_cpt_check.py \
-  --run ../final_poc_v1_v7strict_20261130/run \
-  --model-dir model_bo \
-  --limit 20000
-
-sed -i 's/PAPredictorBO(a.model_dir)/PAPredictorBO(a.model_dir, bo_code="bo_code")/' tools/unseen_cpt_check.py
+cd ~/user-default-efs/ksidhar/Global_prd_rules/bo_plus_work
+python -u family_rule_check.py \
+  --bo-code /home/sagemaker-user/user-default-efs/smukesh/repos/PriorAuth_AI/roughwork/smukesh/final \
+  --history ../exp_rad_v7_strict_api_bo2_s42/backoff/training_history.parquet \
+  --uhc ../pa_model_bo_v1/uhc_unknown_cpt_scores.csv
