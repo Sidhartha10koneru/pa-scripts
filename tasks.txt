@@ -1,0 +1,42 @@
+User Story 1: Unknown radiology CPT codes inside 70010–79999 use the right family history
+
+Description: When the back-off model sees a radiology CPT it has no history for, it falls back to the code's family. The existing mapper files CT/MR codes outside its advanced-imaging ranges as "other radiology", so unknown CT/MR codes were cleared automatically. Replace the range list with a modality rule from the CPT code structure, retrain, and validate.
+
+Acceptance criteria:
+
+Every code in 70010–79999 gets a family by modality rule; no code in our data left uncovered
+Retrained model is no worse than the demo model on known codes (AUC-PR, missed PA, false alarms at 80/90/95% recall)
+Unknown CT/MR codes from the UHC Commercial PA list are no longer cleared automatically
+No changes to the demo, frozen model or existing back-off code; all work in cloned folders
+Write-up shared
+#	Task	Est. (h)	State
+1	Analyse unknown-CPT behaviour and family-fallback gaps (leave-one-CPT-out family audit)	6	Completed
+2	Build modality range table and family rule (rad_family_v2.py)	6	Completed
+3	Check family changes vs existing mapper, and whether a retrain is needed (family_rule_check.py)	2	Completed
+4	Retrain back-off model with modality rule in cloned run (…bo2rule_s42)	3	Completed
+5	Compare known-code performance, new vs demo (compare_runs.py)	2	Completed
+6	Unknown-code test on the UHC Commercial PA list (uhc_unknown_test.py)	3	Completed
+7	Write up problem, solution, results and open items	4	Completed
+8	Coder review of the range table, including 75577, 77078 and 79xxx	3	Defined
+9	Held-out-CPT test: retrain with codes removed, score their real requests	6	Defined
+10	Repeat with a second seed to confirm the known-code results	3	Defined
+11	Agree with Raghu: unknown codes flagged as family-based, or sent to review	1	Defined
+12	Package pa_model_bo_v2: model, June–August snapshots rebuilt, family rule at scoring, app check	8	Defined
+13	Agree with the existing back-off code owner where the range table should live	1	Defined
+User Story 2: Radiology codes outside 70010–79999 (Category III, HCPCS) are handled
+
+Description: Imaging billed under Category III (0xxxT) and HCPCS (G/S) codes has no family history, because training keeps only 70010–79999, so the model clears them. In the UHC test, 23 of 65 codes were in this group. Map what can be mapped to a modality family; send the rest to review.
+
+Acceptance criteria:
+
+Volume of Category III and HCPCS imaging lines in our data is known
+Crosswalk to modality reviewed by a coder, with a refresh cadence agreed
+Unmapped or out-of-range codes go to review, not an automatic decision
+The 23 UHC out-of-range codes re-tested
+#	Task	Est. (h)	State
+1	Count Category III and HCPCS imaging lines in our data (2022–2026)	2	Defined
+2	Get the CMS RBCS file and check its coverage of the Category III codes	2	Defined
+3	Draft the crosswalk to modality families and have a coder review it	4	Defined
+4	Implement the review rule for out-of-range and unmapped codes (in a clone)	4	Defined
+5	Decide on widening the training range, based on the volume count from task 1	2	Defined
+6	Re-run the unknown-code test on the 23 out-of-range codes	2	Defined
