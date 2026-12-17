@@ -1,0 +1,26 @@
+The three label values (per line)
+
+TRUE (PA required): the line has a genuine auth number in LINE_AUTHORIZATION_NUMBER, or an auth-related denial code (CARC/RARC/Acuity). A regex sorts the auth field.
+FALSE (not required): no auth number, or a "no-auth" phrase. The phrase regex covers NONE, NA, NAR, NULL, 0…, NO AUTH…, NOT REQ…, NO PA…, RFRL REQD. FALSE also expects a clean payment.
+AMBIGUOUS: neither case is clear. It's dropped from training and from the rates.
+The data team originally talked about a fourth label, "exception". It doesn't show up in the labels we use now.
+
+Roll-ups
+
+Claim (CSN): TRUE if any line is TRUE, whatever the filing order.
+Group (GROUP_LABEL): a vote across lines in the same GROUP_GUID, with counts N_TRUE / N_FALSE / N_AMBIGUOUS.
+Service (CSN + CPT, what we evaluate on): PA if any line is TRUE, else not required if any line is FALSE, else ambiguous.
+
+Label stages (columns in the file)
+The stages run in this order: LEVEL1_RAW_LABEL → LEVEL1_LABEL → LEVEL2_LABEL → GROUP_LABEL → LABEL_V6 → LABEL_V7 → LABEL_V7_STRICT.
+
+V6: mainly based on the auth number (inferred).
+V7: also counts Acuity auth-denial CARCs as PA.
+V7 strict: only the auth-only CARC list counts. Quality codes (####F) and ambiguous lines are dropped. This is the label for the demo and back-off models.
+Passenger variants (LABEL_V6_PAX, LABEL_V7_PAX, LABEL_V7_STRICT_PAX) apply the passenger fix described below.
+
+Passengers and visit-level auth
+
+Passenger (IS_PASSENGER): a CPT is TRUE only because it shares an auth number with another CPT on the claim that "owns" the auth. The v8 fix flips these to FALSE, so V6 TRUE becomes V6_PAX FALSE.
+VISIT_LEVEL_AUTH: the auth number is shared, the CPT is rarely PA when billed alone, and no other line on the claim owns the auth. These stay TRUE until the referral question is decided. There are about 7,120 such lines.
+Open question: referral vs PA. We profiled it with CARC 288 and Acuity codes 165/243. It hasn't been decided.
