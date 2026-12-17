@@ -1,0 +1,49 @@
+Description (replace):
+
+Evaluate adaptive approaches for changing payer/CPT behaviour and cold-start cases. Selected approach: a frozen LightGBM model plus a back-off history lookup (CPT → CPT family → global; CPT × payer joint chain), refreshed on a schedule without retraining. FTRL and adaptive residual models were considered; the back-off lookup was taken forward because it adapts without retraining and reuses the existing back-off code.
+
+Acceptance Criteria (replace):
+
+Adaptive approach selected and prototyped (back-off lookup on a frozen model)
+Tested against changing payer/CPT behaviour (lookup refresh and what-if)
+Cold-start behaviour (little or no history) documented
+FTRL considered, not pursued; cell-weight residual and back-off approaches prototyped instead"
+
+Notes:
+
+Approach
+
+Same recipe as the frozen PoC model (LightGBM, radiology CPT 70010–79999, V7 strict, API fields), plus back-off history features: PA rate by CPT and by CPT × payer over 3- and 12-month windows, shrunk toward the parent level when there are few claims (smoothing 20, min 20 claims per level), with a 30-day label delay.
+Adapting means refreshing the lookup table from new settled claims. The model itself is not retrained.
+
+Results (May–Jul 2026, primary line, 85% recall, single seed)
+
+Back-off vs frozen: false alarms 2,409 → 2,180, precision 79.3% → 80.9%, AUC-PR 0.873 → 0.887 (Jun–Jul 0.875 → 0.891).
+Back-off beat the frozen model in every month.
+
+Changing behaviour (what-if)
+
+20 new claims added for one CPT × payer, no retraining.
+Example: 76536 at a small payer with 4 claims in 12 months moved from 0.065 (not required) to 0.724 (PA required) when 10 of the 20 needed PA.
+4 of 12 tested services changed decision. Large payers with long history barely move, by design: they need more evidence to shift.
+
+Cold start
+
+New CPT × payer pairs fall back to the CPT level, then the family, then the overall rate.
+Unseen plans, NPIs and diagnoses are treated as unknown and the service is still scored. Inputs not seen in training are reported back in unknown_fields.
+Unknown radiology CPT codes are covered in this sprint's unknown-CPT story.
+
+Checks
+
+The scoring package reproduces the trained model's scores exactly on all 161,607 test lines.
+A recomputed history row with no new claims matches the stored row exactly.
+Retraining reproduced the original back-off model exactly.
+
+Adaptive residual: cell-level weights on a frozen model (earlier all-procedures stage, pa_experiments.py cells)
+
+Per-cell log-odds correction learned from the 3 most recent months (observed vs predicted rate, shrunk by n/(n+k)), added to the frozen model's score with no retraining
+Isolation test: [PASS], edited cells change and nothing else does
+Real update data: closed [x]% of the gap to a full retrain (best: [cpt_plan, k=…])
+Simulated policy change (10 cells newly requiring PA, 10 no longer): [manual / learned] weights got [x]% of changed lines right vs [y]% for the frozen model
+Back-off lookup (below) was taken forward for the radiology PoC
+FTRL: not pursued

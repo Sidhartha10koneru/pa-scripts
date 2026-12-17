@@ -1,8 +1,0 @@
-
-Delivered
-
-Temporal replay: model trained on data up to Apr 2026, then scored month by month on May, Jun and Jul 2026 without being shown those months first. The cut-offs were set on May and applied unchanged to Jun–Jul: 79.2% precision at 84.9% recall, close to May. Back-off model AUC-PR: Jun 0.895, Jul 0.886.
-Delayed labels: the history (back-off) tables only use labels from more than 30 days before the scoring date, so a month is never scored with its own labels.
-Score first, update later: scored Jun and Jul with the 1 May table and again with a table refreshed at the start of each month. Ranking was unchanged (Jun AUC-PR 0.8953 → 0.8954, Jul 0.8859 → 0.8898). Scores moved down as PA rates fell: fewer false alarms, slightly more missed PA. No clear accuracy gain over two months.
-Checks: the rebuilt 1 May table matches the saved one exactly, and the scoring package reproduces the trained model's scores exactly on all 161,607 test lines.
-Code and outputs on shared EFS: Global_prd_rules / pa_demo_adaptive (rolling_refresh.py, backoff_rolling/)
