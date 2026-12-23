@@ -1,0 +1,8 @@
+python -u train_bo_plus.py --ref ../exp_rad_v7_strict_api_bo2_s42 --out ../exp_rad_v7_strict_api_bo2_s7 --family none --seed 7 --dry-run
+
+nohup sh -c 'python -u train_bo_plus.py --ref ../exp_rad_v7_strict_api_bo2_s42 --out ../exp_rad_v7_strict_api_bo2_s7 --family none --seed 7 > train_s7_demo.log 2>&1 && python -u train_bo_plus.py --ref ../exp_rad_v7_strict_api_bo2_s42 --out ../exp_rad_v7_strict_api_bo2rule_s7 --family rad_family_v2 --seed 7 > train_s7_rule.log 2>&1' > /dev/null 2>&1 &
+
+python -u compare_runs.py --old exp_rad_v7_strict_api_bo2_s7 --new exp_rad_v7_strict_api_bo2rule_s7
+
+python -u bo_plus_work/unknown_lines_check.py
+
