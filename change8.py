@@ -1,13 +1,10 @@
-# 1. work folder = copy of the exact training code the demo run used (+ its two imports)
-mkdir bo_plus_work
-cp exp_rad_v7_strict_api_bo2_s42/code/*.py bo_plus_work/
-cp pa_exp_rad.py pa_exp_cat.py bo_plus_work/
+for R in prodA1 prodB; do for B in product pos both; do
+  f=check_exp_rad_v7_strict_api_bo2${R}_s42_${B}.log
+  if [ ! -e $f ]; then echo "not started  $R $B"
+  elif grep -q "^written" $f; then echo "done         $R $B"
+  else echo "running/cut  $R $B  -> $(tail -1 $f | cut -c1-80)"; fi
+done; done
+ls -la compare_runs_exp_rad_v7_strict_api_bo2prod*_s42.csv 2>/dev/null
 
-
-# 3. dry run: shows the command it will use, trains nothing
-cd bo_plus_work
-python -u train_bo_plus.py --ref ../exp_rad_v7_strict_api_bo2_s42 --out ../exp_rad_v7_strict_api_bo2plus_s42 --dry-run
-
-# 4. train in the background (same duration as the original back-off run)
-nohup python -u train_bo_plus.py --ref ../exp_rad_v7_strict_api_bo2_s42 --out ../exp_rad_v7_strict_api_bo2plus_s42 > train_bo_plus.log 2>&1 &
-tail -f train_bo_plus.log        # Ctrl+C stops watching, not the training
+tail -3 bo_plus_work/train_prodA2.log 2>/dev/null || echo "A2 not started yet"
+ls ../Global_prd_rules/exp_rad_v7_strict_api_bo2prodA2_s42_primary_test/metrics.csv 2>/dev/null && echo "A2 done"
