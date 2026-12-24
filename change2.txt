@@ -1,3 +1,0 @@
-rm -rf exp_feat_100_s42 logs_feats/exp_feat_100_s42.log
-nohup bash run_feats.sh 0 > run_feats_dx.log 2>&1 &
-tail -f run_feats_dx.log
