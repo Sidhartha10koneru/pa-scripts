@@ -1,0 +1,11 @@
+find pa_demo pa_demo_adaptive pa_model_bo_v1 -path '*/.streamlit/*' 2>/dev/null
+find pa_demo pa_demo_adaptive pa_model_bo_v1 -iname '*.png' -o -iname '*.svg' -o -iname '*.jpg' 2>/dev/null | grep -v checkpoint
+grep -n -i "logo\|st.image\|primaryColor\|<style" pa_model_bo_v2/adaptive_app.py pa_demo_adaptive/*.py 2>/dev/null | head
+
+
+  cp -rp pa_demo_adaptive/.streamlit pa_model_bo_v2/
+mkdir -p pa_model_bo_v2/assets && cp -p <logo path from step 1> pa_model_bo_v2/assets/
+
+
+rm pa_model_bo_v2_full_*.zip
+python -u bo_plus_work/make_v2_zip.py
