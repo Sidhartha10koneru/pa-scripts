@@ -1,7 +1,11 @@
-# 1. the exact script the bo2 run used (each run saves a copy in code/)
-ls exp_rad_v7_strict_api_bo2_s42/code/
-grep -n "CPT_FAMILY\|load_cpt\|load_payor" exp_rad_v7_strict_api_bo2_s42/code/pa_exp_rad_bo.py | head
+nohup sh -c 'PA_PRODUCT_MODE=keep python -u train_bo_plus.py --ref ../exp_rad_v7_strict_api_bo2_s42 --out ../exp_rad_v7_strict_api_bo2prodA2_s42 --family rad_family_v2 --patch product_fix > train_prodA2.log 2>&1' > /dev/null 2>&1 &
 
-# 2. the family setting saved with the model / snapshots
-grep -rho '"cpt_family": *"[^"]*"' exp_rad_v7_strict_api_bo2_s42/*.json pa_model_bo_v1/model_bo/ 2>/dev/null | sort -u
-grep -rho '"payor_mode": *"[^"]*"' exp_rad_v7_strict_api_bo2_s42/*.json pa_model_bo_v1/model_bo/ 2>/dev/null | sort -u
+cd ..
+nohup sh -c 'for R in exp_rad_v7_strict_api_bo2prodA1_s42 exp_rad_v7_strict_api_bo2prodB_s42; do
+  for B in product pos both; do python -u bo_plus_work/product_missing_check.py --model-run $R --blank $B > check_${R}_${B}.log 2>&1; done
+  python -u compare_runs.py --old exp_rad_v7_strict_api_bo2rule_s42 --new $R > compare_${R}.log 2>&1; cp compare_runs.csv compare_runs_${R}.csv
+done' > /dev/null 2>&1 &
+
+
+for f in check_*prodA1*_*.log check_*prodB*_*.log; do echo "== $f"; grep -A3 "scoring  *AUC_PR" $f; grep "decision changed" $f; done
+
