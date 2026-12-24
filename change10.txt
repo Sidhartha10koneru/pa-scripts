@@ -1,10 +1,8 @@
-# 1. keep the fix in its own copy
-cp -rp pa_demo           pa_demo_fill
-cp -rp pa_demo_adaptive  pa_demo_adaptive_fill
-
-# 2. restore the original demo (no fill-in)
-for f in $(find pa_demo pa_demo_adaptive -name impute.json); do mv "$f" "$f.off"; done
-
+nohup sh -c '
+for B in product pos both; do python -u bo_plus_work/product_missing_check.py --blank $B > check_v2_${B}.log 2>&1; done
+for R in exp_rad_v7_strict_api_bo2prodA1_s42 exp_rad_v7_strict_api_bo2prodB_s42; do
+  for B in product pos both; do python -u bo_plus_work/product_missing_check.py --model-run $R --blank $B > check_${R}_${B}.log 2>&1; done
+done' > /dev/null 2>&1 &
 
 
-PA_DEMO_DIR=pa_demo_fill streamlit run pa_demo_adaptive_fill/adaptive_app.py
+for f in check_v2_*.log check_*prodA1*_*.log check_*prodB*_*.log; do echo "== $f"; grep -A3 "scoring  *AUC_PR" $f; grep "decision changed" $f; done
